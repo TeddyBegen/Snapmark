@@ -1,0 +1,37 @@
+{
+  "name": "snapmark",
+  "productName": "Snapmark",
+  "version": "0.1.0",
+  "description": "Screenshot a region of the screen, mark it up with shapes, arrows, text and free lines, and copy the result.",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "npm run build:main && concurrently -k -n vite,electron \"vite\" \"wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
+    "build": "npm run build:main && vite build",
+    "build:main": "node scripts/build-main.mjs",
+    "start": "npm run build && electron .",
+    "smoke": "npm run build && electron . --smoke=out/smoke",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "icon": "node scripts/make-icon.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.0.0",
+    "cross-env": "^10.0.0",
+    "electron": "^45.6.1",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.0.0"
+  }
+}
