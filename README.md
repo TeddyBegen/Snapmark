@@ -12,7 +12,12 @@ Built with Electron, React and TypeScript.
 npm install
 npm start          # build and run
 npm run dev        # run with hot reload for the editor UI
+npm run dist       # build the Windows installer: release/Snapmark Setup <version>.exe
 ```
+
+Run the installer once. It installs Snapmark for your user (no admin needed) and adds Start menu and
+desktop shortcuts. The installer is unsigned, so Windows SmartScreen may warn the first time: choose
+**More info → Run anyway**.
 
 Snapmark sits in the system tray. Closing the editor window keeps it running; quit from the tray menu.
 
@@ -72,4 +77,4 @@ every mark, copies it, and writes `overlay.png`, `capture.png`, `annotated.png`,
 - Crop and resize the picture; resize handles on marks
 - Numbered step badges, blur/pixelate for hiding private details, callouts
 - Capture a single window; select across several monitors
-- Configurable shortcut; start with Windows; installer (electron-builder)
+- Configurable shortcut; start with Windows

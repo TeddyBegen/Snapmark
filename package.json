@@ -14,7 +14,8 @@
     "smoke": "npm run build && electron . --smoke=out/smoke",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "icon": "node scripts/make-icon.mjs"
+    "icon": "node scripts/make-icon.mjs",
+    "dist": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -28,10 +29,28 @@
     "concurrently": "^9.0.0",
     "cross-env": "^10.0.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.0",
     "typescript": "^5.9.0",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "wait-on": "^9.0.0"
+  },
+  "build": {
+    "appId": "dev.snapmark.app",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.png",
+      "build/tray.png",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    }
   }
 }
