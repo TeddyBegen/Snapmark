@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # `npm run smoke` is left out: it needs real screen capture and a clipboard.
+      - run: npm run dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snapmark-installer
+          path: release/*.exe
+          retention-days: 14
