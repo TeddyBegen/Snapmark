@@ -63,10 +63,10 @@ With nothing open, the editor offers to capture, paste or open an image:
 npm install
 npm start          # build and run
 npm run dev        # run with hot reload for the editor UI
-npm run dist       # build the Windows installer: release/Snapmark Setup <version>.exe
+npm run dist       # build the Windows installer: release/Snapmark-Setup-<version>.exe
 ```
 
-Run the installer once. It installs Snapmark for your user (no admin needed) and adds Start menu and
+Or download the installer from [Releases](https://github.com/TeddyBegen/Snapmark/releases). Run it once. It installs Snapmark for your user (no admin needed) and adds Start menu and
 desktop shortcuts. The installer is unsigned, so Windows SmartScreen may warn the first time: choose
 **More info → Run anyway**.
 
@@ -114,6 +114,20 @@ npm run icon        # redraw build/icon.png and build/tray.png
 every mark, copies it, and writes `overlay.png`, `capture.png`, `annotated.png`, `editor.png` and
 `report.json` to `out/smoke/`.
 
+`npm run dist` empties `release/` first, so it only ever holds the current build. The folder is not
+committed: every published installer lives on the Releases page.
+
+### Releasing
+
+1. `npm version patch` (or `minor` / `major`): bumps `package.json`, commits, and tags `vX.Y.Z`.
+2. `git push --follow-tags`.
+3. The **Release** workflow checks the tag matches `package.json`, runs the type check and tests, builds
+   the installer on GitHub, and opens a **draft** release with generated notes and the installer's SHA-256.
+4. Edit the notes on GitHub and press **Publish**.
+
+The **CI** workflow runs the same checks and build on every push to `main` and every pull request, and keeps
+the installer as a downloadable artifact for 14 days.
+
 ### Layout
 
 - `electron/main.ts`: tray, global shortcut, capture flow, clipboard, file dialogs.
@@ -129,3 +143,7 @@ every mark, copies it, and writes `overlay.png`, `capture.png`, `annotated.png`,
 - Numbered step badges, blur/pixelate for hiding private details, callouts
 - Capture a single window; select across several monitors
 - Configurable shortcut; start with Windows
+
+## License
+
+[MIT](LICENSE). Snapmark is provided as is, without warranty.

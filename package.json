@@ -4,7 +4,9 @@
   "version": "0.1.2",
   "description": "Screenshot a region of the screen, mark it up with shapes, arrows, text and free lines, and copy the result.",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "TeddyBegen",
+  "repository": "github:TeddyBegen/Snapmark",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "npm run build:main && concurrently -k -n vite,electron \"vite\" \"wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
@@ -15,7 +17,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "icon": "node scripts/make-icon.mjs",
-    "dist": "npm run build && electron-builder --win"
+    "dist": "npm run build && electron-builder --win --publish never",
+    "predist": "node -e \"require('fs').rmSync('release', { recursive: true, force: true })\""
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -51,6 +54,9 @@
     "win": {
       "target": "nsis",
       "icon": "build/icon.png"
+    },
+    "nsis": {
+      "artifactName": "${productName}-Setup-${version}.${ext}"
     }
   }
 }

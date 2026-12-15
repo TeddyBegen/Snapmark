@@ -1,0 +1,4 @@
+# Normalise line endings in the repo; keep images byte-exact.
+* text=auto eol=lf
+*.png binary
+*.ico binary
