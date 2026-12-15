@@ -1,14 +1,39 @@
+/* Snapmark in Dusk: night-blue neutrals, one periwinkle accent, and a cyan line that marks
+   whatever is selected or focused (the same line the capture overlay draws).
+   Chrome stays quiet; the screenshot carries the colour. Floating controls are Liquid Glass. */
 :root {
-  --bg: #16181c;
-  --panel: #1f2228;
-  --panel-2: #272b32;
-  --border: #33373f;
-  --text: #e8eaee;
-  --muted: #9aa1ad;
-  --accent: #2f7cf6;
-  --accent-hover: #4b8ff8;
-  --checker-a: #23262c;
-  --checker-b: #1c1f24;
+  --canvas: #080b1a;
+  --chrome: #070a17;
+  --surface: #0d1226;
+  --control: #10152c;
+  --hairline: rgba(155, 170, 255, 0.09);
+  --hairline-strong: rgba(155, 170, 255, 0.16);
+  --fill: rgba(200, 210, 255, 0.06);
+  --fill-hover: rgba(200, 210, 255, 0.1);
+  --fill-press: rgba(200, 210, 255, 0.04);
+  --text: #e9ecff;
+  --text-2: #b2b8de;
+  --muted: #7b82ad;
+  --accent: #7aa2ff;
+  --accent-fg: #0a0f24;
+  --accent-tint: rgba(122, 162, 255, 0.16);
+  --accent-text: #bcd0ff;
+  --signal: #9be7ff;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 120ms;
+  --enter: 280ms;
+  /* A critically-damped-ish spring (about 1.5% overshoot): selections settle like iOS controls. */
+  --spring: linear(0, 0.041 4.2%, 0.139 8.3%, 0.263 12.5%, 0.395 16.7%, 0.521 20.8%, 0.634 25%, 0.73 29.2%,
+    0.809 33.3%, 0.871 37.5%, 0.919 41.7%, 0.954 45.8%, 0.979 50%, 0.996 54.2%, 1.006 58.3%, 1.012 62.5%,
+    1.015 66.7%, 1.015 70.8%, 1.014 75%, 1.012 79.2%, 1.009 83.3%, 1.006 87.5%, 1.004 91.7%, 1.002 95.8%, 1);
+  --glide: 500ms;
+
+  /* Liquid Glass: a tinted, blurred pane with a specular top edge and a faint lower rim. */
+  --glass-bg: linear-gradient(180deg, rgba(40, 50, 92, 0.5), rgba(16, 21, 44, 0.62));
+  --glass-blur: blur(24px) saturate(180%) brightness(1.08);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 0 1px rgba(200, 215, 255, 0.1);
+  --glass-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.7), 0 2px 8px -2px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
 
@@ -21,9 +46,10 @@ body,
 #root {
   margin: 0;
   height: 100%;
-  background: var(--bg);
+  background: var(--canvas);
   color: var(--text);
-  font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+  font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
 }
@@ -33,23 +59,106 @@ button {
   color: inherit;
 }
 
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(122, 162, 255, 0.35);
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 12px;
+  background: rgba(155, 170, 255, 0.2) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 170, 255, 0.36) padding-box;
+}
+
+.glass,
+.tools,
+.toast,
+.glyph {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+
 .app {
   display: grid;
   grid-template-rows: auto 1fr auto;
   height: 100%;
 }
 
+/* A selection highlight that slides between items instead of jumping (see useGlide.ts).
+   It sits behind the items, which are positioned so they paint on top of it. */
+.glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transition: transform var(--glide) var(--spring), width var(--glide) var(--spring),
+    height var(--glide) var(--spring), opacity 160ms var(--ease);
+}
+
+/* Press feedback: shrink fast on press, spring back on release. */
+.btn,
+.tool,
+.width,
+.swatch {
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease),
+    opacity var(--fast) var(--ease), box-shadow var(--fast) var(--ease), transform var(--glide) var(--spring);
+}
+
+.btn:active:not(:disabled),
+.tool:active,
+.width:active,
+.swatch:active {
+  transition-duration: var(--fast), var(--fast), var(--fast), var(--fast), 80ms;
+  transition-timing-function: var(--ease);
+}
+
 /* ---------------------------------------------------------------- top bar */
 
+/* The top bar is the window's title bar: drag it to move the window. The native
+   minimise/maximise/close buttons sit over its right end (titleBarOverlay in main.ts). */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 12px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  /* Leave room for the window controls; 138px is their width if the env() values are missing. */
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)) + 12px);
+  background: var(--chrome);
+  box-shadow: inset 0 -1px 0 var(--hairline);
+  -webkit-app-region: drag;
+}
+
+.topbar button,
+.topbar label,
+.topbar input {
+  -webkit-app-region: no-drag;
 }
 
 .group {
@@ -58,79 +167,140 @@ button {
   gap: 4px;
 }
 
+.group > .btn.primary:first-child {
+  margin-right: 4px;
+}
+
+.group > .btn.primary:last-child {
+  margin-left: 4px;
+}
+
+/* Colours and thickness share one capsule. When a mark is selected it lights up:
+   the next pick changes that mark. */
 .group.style {
-  padding: 3px 6px;
-  border-radius: 8px;
-  border: 1px solid transparent;
+  position: relative;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  background: var(--control);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px var(--hairline);
+  transition: background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
 
 .group.style.targeted {
-  border-color: rgba(47, 124, 246, 0.55);
-  background: rgba(47, 124, 246, 0.08);
+  --capsule: #131b3b;
+  background: var(--capsule);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(155, 231, 255, 0.4);
 }
 
 .divider {
   width: 1px;
-  height: 22px;
-  margin: 0 6px;
-  background: var(--border);
+  height: 16px;
+  margin: 0 4px;
+  background: var(--hairline-strong);
+}
+
+.group.style .divider {
+  margin: 0;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel-2);
+  border: none;
+  border-radius: 8px;
+  background: var(--fill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), inset 0 0 0 1px var(--hairline);
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .btn:hover:not(:disabled) {
-  background: #30353d;
+  background: var(--fill-hover);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--fill-press);
+  transform: scale(0.95);
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.3;
   cursor: default;
 }
 
+/* Toolbar icon buttons are borderless until you point at them. */
 .btn.icon {
   width: 32px;
   padding: 0;
-  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
 }
 
+.btn.icon:hover:not(:disabled) {
+  background: var(--fill-hover);
+  color: var(--text);
+}
+
+.btn.icon:active:not(:disabled) {
+  background: var(--fill);
+  transform: scale(0.88);
+}
+
+/* The only filled control on screen. Dark text keeps it readable on the light accent. */
 .btn.primary {
+  padding: 0 16px 0 12px;
   background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(10, 15, 36, 0.18);
+  color: var(--accent-fg);
   font-weight: 600;
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: #8aaeff;
+}
+
+.btn.primary:active:not(:disabled) {
+  background: #6d97f5;
 }
 
 .swatch {
   position: relative;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  cursor: pointer;
+  flex: none;
+  width: 20px;
+  height: 20px;
   padding: 0;
+  border: none;
+  border-radius: 50%;
+  /* A light inner ring keeps black visible on navy. */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  cursor: pointer;
 }
 
-.swatch.active {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+.swatch:hover {
+  transform: scale(1.1);
+}
+
+.swatch:active {
+  transform: scale(0.88);
+}
+
+/* The ring around the current colour glides from swatch to swatch. */
+.glide.ring {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--capsule, var(--control)), 0 0 0 4px var(--text);
 }
 
 .swatch.custom {
-  background: conic-gradient(#e5383b, #ffd60a, #2ec27e, #3a86ff, #9b5de5, #e5383b);
+  background: conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #007aff, #af52de, #ff3b30);
   overflow: hidden;
 }
 
@@ -141,90 +311,155 @@ button {
   cursor: pointer;
 }
 
+.swatch.custom:has(input:focus-visible) {
+  outline: 2px solid var(--signal);
+  outline-offset: 4px;
+}
+
 .width {
   display: grid;
   place-items: center;
   width: 32px;
   height: 28px;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  padding: 0;
+  border: none;
+  position: relative;
+  border-radius: 14px;
   background: none;
   cursor: pointer;
+}
+
+.width:active {
+  transform: scale(0.9);
+}
+
+.glide.pill {
+  border-radius: 14px;
+  background: var(--fill-hover);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .width span {
   display: block;
   border-radius: 4px;
+  background: var(--muted);
+  transition: background-color var(--fast) var(--ease);
+}
+
+.width:hover span {
+  background: var(--text-2);
+}
+
+.width.active span {
   background: var(--text);
-}
-
-.width:hover {
-  background: var(--panel-2);
-}
-
-.width.active {
-  border-color: var(--border);
-  background: var(--panel-2);
 }
 
 /* ---------------------------------------------------------------- body */
 
 .body {
+  position: relative;
   display: grid;
-  grid-template-columns: auto 1fr;
   min-height: 0;
 }
 
+/* The tool palette is a sheet of glass floating over the canvas. */
 .tools {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 6px;
-  background: var(--panel);
-  border-right: 1px solid var(--border);
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 14px;
 }
 
 .tool {
+  position: relative;
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
   background: none;
-  color: var(--muted);
+  color: var(--text-2);
   cursor: pointer;
 }
 
+.tool:active {
+  transform: scale(0.9);
+}
+
 .tool:hover {
-  background: var(--panel-2);
+  background: var(--fill-hover);
   color: var(--text);
 }
 
-.tool.active {
-  background: rgba(47, 124, 246, 0.18);
-  border-color: rgba(47, 124, 246, 0.6);
-  color: #fff;
+.tool.active,
+.tool.active:hover {
+  background: none;
+  color: var(--accent-text);
 }
 
+/* The active tool's tile slides up and down the palette. */
+.glide.tile {
+  border-radius: 10px;
+  background: var(--accent-tint);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(122, 162, 255, 0.3);
+}
+
+/* Behind the picture: a quiet night-blue fall-off, nothing that competes with it. */
 .viewport {
   position: relative;
   overflow: auto;
   display: grid;
   place-items: center;
-  padding: 24px;
-  background-color: var(--checker-b);
-  background-image: linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
-  background-size: 20px 20px;
-  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  padding: 32px 80px;
+  background: linear-gradient(180deg, #070a17 0%, #0b1026 100%);
+}
+
+/* The empty window is the one decorative moment: the Dusk sky with its first stars. */
+.viewport:has(.empty) {
+  background: radial-gradient(1.5px 1.5px at 14% 12%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 31% 24%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 62% 9%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1px 1px at 79% 27%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 91% 15%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1px 1px at 46% 33%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1px 1px at 8% 38%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(ellipse 90% 40% at 50% 112%, rgba(167, 139, 250, 0.22), transparent 70%),
+    linear-gradient(180deg, #05070f 0%, #090e22 45%, #121838 80%, #1f1e48 100%);
+}
+
+/* The checkerboard sits behind the picture so transparent pixels still show. */
+.stage {
+  position: relative;
+  background-color: #151a30;
+  background-image: linear-gradient(45deg, #1c2240 25%, transparent 25%),
+    linear-gradient(-45deg, #1c2240 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1c2240 75%),
+    linear-gradient(-45deg, transparent 75%, #1c2240 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  box-shadow: 0 0 0 1px rgba(155, 170, 255, 0.1), 0 2px 8px rgba(0, 0, 0, 0.35),
+    0 32px 64px -24px rgba(0, 0, 0, 0.85);
 }
 
 .stage {
-  position: relative;
-  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+  animation: stage-in 420ms var(--ease) both;
+}
+
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
 }
 
 .stage canvas {
@@ -237,8 +472,9 @@ button {
   margin: 0;
   padding: 0;
   border: none;
-  outline: 1px dashed rgba(47, 124, 246, 0.9);
-  outline-offset: 3px;
+  /* Dusk's deeper blue: unlike the cyan, it stays visible on white pictures too. */
+  outline: 1px dashed #4d74f0;
+  outline-offset: 4px;
   background: transparent;
   resize: none;
   overflow: hidden;
@@ -250,19 +486,34 @@ button {
 }
 
 .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  color: var(--muted);
+  color: var(--text-2);
+  animation: rise var(--enter) var(--ease) both;
+}
+
+/* The app's mark: the capture brackets on a pane of glass, drawn in the selection cyan. */
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  color: var(--signal);
 }
 
 .empty h1 {
   margin: 0 0 8px;
   color: var(--text);
-  font-size: 28px;
-  font-weight: 600;
+  font: 600 28px/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.01em;
 }
 
 .empty p {
-  margin: 0 0 20px;
+  margin: 0 0 24px;
   font-size: 14px;
   line-height: 1.7;
 }
@@ -274,27 +525,59 @@ button {
   flex-wrap: wrap;
 }
 
+/* Over the sky the secondary buttons are glass too. */
+.empty-actions .btn:not(.primary) {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge);
+}
+
 kbd {
-  padding: 1px 6px;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  background: var(--panel-2);
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--fill-hover);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
   color: var(--text);
-  font: 12px "Segoe UI", system-ui, sans-serif;
+  font: 500 12px/1.7 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 
 .toast {
   position: fixed;
-  bottom: 44px;
+  bottom: 48px;
   left: 50%;
-  transform: translateX(-50%);
   padding: 8px 16px;
-  border-radius: 8px;
-  background: rgba(20, 22, 26, 0.95);
-  border: 1px solid var(--border);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  border-radius: 20px;
+  color: var(--text);
+  font-weight: 500;
   pointer-events: none;
+  transform: translateX(-50%);
+  animation: toast-in var(--enter) var(--ease) both;
+}
+
+.toast.out {
+  animation: toast-out 200ms var(--ease) forwards;
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.98);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.97);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 /* ---------------------------------------------------------------- status bar */
@@ -302,28 +585,45 @@ kbd {
 .statusbar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 4px 12px;
-  background: var(--panel);
-  border-top: 1px solid var(--border);
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--chrome);
+  box-shadow: inset 0 1px 0 var(--hairline);
   color: var(--muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
+.statusbar > span:first-child {
+  padding: 0 4px;
+}
+
 .statusbar .hint {
   margin-left: auto;
+  padding-right: 4px;
 }
 
 .link {
-  padding: 0;
+  padding: 2px 8px;
   border: none;
+  border-radius: 6px;
   background: none;
-  color: var(--muted);
+  color: var(--text-2);
   cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
 .link:hover {
+  background: var(--fill-hover);
   color: var(--text);
-  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

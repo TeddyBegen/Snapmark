@@ -19,6 +19,11 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const SHORTCUT = "CommandOrControl+Shift+X";
 const smokeArg = process.argv.find((a) => a.startsWith("--smoke="));
 const SMOKE_DIR = smokeArg ? smokeArg.slice("--smoke=".length) : null;
+const NAME = app.isPackaged ? "Snapmark" : "Snapmark Dev";
+
+// A run from source gets its own profile, single-instance lock and taskbar identity,
+// so it can run beside the installed Snapmark instead of handing off to it.
+if (!app.isPackaged) app.setPath("userData", join(app.getPath("appData"), NAME));
 
 let editor: BrowserWindow | null = null;
 let overlay: BrowserWindow | null = null;
@@ -54,7 +59,10 @@ function createEditor(show: boolean): BrowserWindow {
     show: false,
     title: "Snapmark",
     icon: asset("build", "icon.png"),
-    backgroundColor: "#1b1d22",
+    backgroundColor: "#080b1a",
+    // The top bar doubles as the title bar; the native window buttons are drawn over its right end.
+    titleBarStyle: "hidden",
+    titleBarOverlay: { color: "#070a17", symbolColor: "#b2b8de", height: 56 },
     autoHideMenuBar: true,
     webPreferences,
   });
@@ -251,7 +259,7 @@ ipcMain.handle("app:shortcut", () => shortcutLabel);
 function createTray() {
   const icon = nativeImage.createFromPath(asset("build", "tray.png"));
   tray = new Tray(icon);
-  tray.setToolTip(`Snapmark: ${shortcutLabel || "click"} to capture`);
+  tray.setToolTip(`${NAME}: ${shortcutLabel || "click"} to capture`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Capture region", accelerator: SHORTCUT, click: () => void startCapture("region") },
@@ -314,7 +322,7 @@ if (!SMOKE_DIR && !app.requestSingleInstanceLock()) {
   app.on("second-instance", showEditor);
 
   app.whenReady().then(() => {
-    if (process.platform === "win32") app.setAppUserModelId("dev.snapmark.app");
+    if (process.platform === "win32") app.setAppUserModelId(app.isPackaged ? "dev.snapmark.app" : "dev.snapmark.app.dev");
     shortcutLabel = globalShortcut.register(SHORTCUT, () => void startCapture("region"))
       ? "Ctrl+Shift+X"
       : "";

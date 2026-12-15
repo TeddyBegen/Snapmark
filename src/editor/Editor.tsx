@@ -18,6 +18,7 @@ import {
   type TextShape,
   type Tool,
 } from "../shared/shapes";
+import { useGlide } from "./useGlide";
 import { Icon } from "./icons";
 import { smokeShapes } from "./smoke";
 
@@ -48,7 +49,8 @@ interface Editing {
   isNew: boolean;
 }
 
-const COLORS = ["#e5383b", "#f77f00", "#ffd60a", "#2ec27e", "#3a86ff", "#9b5de5", "#111111", "#ffffff"];
+// Apple's system colours: vivid enough to read on any screenshot.
+const COLORS = ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#007aff", "#af52de", "#1c1c1e", "#ffffff"];
 const WIDTHS = [2, 4, 6, 10];
 const HISTORY_LIMIT = 100;
 
@@ -122,6 +124,7 @@ export function Editor() {
   const [zoom, setZoom] = useState<"fit" | number>("fit");
   const [avail, setAvail] = useState({ w: 800, h: 600 });
   const [toast, setToast] = useState<string | null>(null);
+  const [toastOut, setToastOut] = useState(false);
   const [shortcut, setShortcut] = useState("");
   const [imagesTick, setImagesTick] = useState(0);
 
@@ -134,18 +137,25 @@ export function Editor() {
   editingRef.current = editing;
   const docRef = useRef(doc);
   docRef.current = doc;
-  const toastTimer = useRef<number>(undefined);
+  const toastTimers = useRef<number[]>([]);
+  const toolsRef = useRef<HTMLElement>(null);
+  const styleRef = useRef<HTMLDivElement>(null);
 
   const dpr = window.devicePixelRatio || 1;
   const base = doc.base;
-  const fitScale = base ? Math.min((avail.w - 48) / base.w, (avail.h - 48) / base.h, 1 / dpr) : 1;
+  const fitScale = base ? Math.min((avail.w - 160) / base.w, (avail.h - 64) / base.h, 1 / dpr) : 1;
   const viewScale = zoom === "fit" ? Math.max(fitScale, 0.02) : zoom;
   const selected = doc.shapes.find((s) => s.id === selectedId) ?? null;
 
   const showToast = useCallback((msg: string) => {
+    toastTimers.current.forEach(window.clearTimeout);
     setToast(msg);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 1800);
+    setToastOut(false);
+    // Fade out first, then unmount once the exit animation has played.
+    toastTimers.current = [
+      window.setTimeout(() => setToastOut(true), 1800),
+      window.setTimeout(() => setToast(null), 2000),
+    ];
   }, []);
 
   const commit = useCallback((next: Doc) => {
@@ -250,10 +260,10 @@ export function Editor() {
       const pad = sel.width / 2 + 5 / viewScale;
       ctx.save();
       ctx.lineWidth = 1.5 / viewScale;
-      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.strokeStyle = "rgba(6,9,20,0.85)"; // dark under the cyan dashes, so it reads on light and dark pictures
       ctx.strokeRect(r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);
       ctx.setLineDash([5 / viewScale, 4 / viewScale]);
-      ctx.strokeStyle = "#2f7cf6";
+      ctx.strokeStyle = "#9be7ff"; // the cyan selection line, as in the capture overlay
       ctx.strokeRect(r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);
       ctx.restore();
     }
@@ -578,6 +588,9 @@ export function Editor() {
 
   const canEditStyle = !!(editing || (selected && selected.kind !== "image"));
   const cursor = tool === "select" ? (hoverMove || override ? "move" : "default") : tool === "text" ? "text" : "crosshair";
+  const toolGlide = useGlide(toolsRef, ".tool", tool);
+  const swatchGlide = useGlide(styleRef, ".swatch", color);
+  const widthGlide = useGlide(styleRef, ".width", width);
   const zoomLabel = `${Math.round(viewScale * dpr * 100)}%`;
 
   return (
@@ -599,6 +612,7 @@ export function Editor() {
         </div>
 
         <div
+          ref={styleRef}
           className={`group style${canEditStyle ? " targeted" : ""}`}
           title={canEditStyle ? "Changes apply to the selected mark" : undefined}
           onMouseDown={(e) => {
@@ -606,6 +620,8 @@ export function Editor() {
             if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
           }}
         >
+          <span className="glide ring" style={swatchGlide} aria-hidden="true" />
+          <span className="glide pill" style={widthGlide} aria-hidden="true" />
           {COLORS.map((c) => (
             <button
               key={c}
@@ -615,7 +631,7 @@ export function Editor() {
               aria-label={`Colour ${c}`}
             />
           ))}
-          <label className="swatch custom" title="Custom colour">
+          <label className={`swatch custom${COLORS.includes(color) ? "" : " active"}`} title="Custom colour">
             <input type="color" value={color} onChange={(e) => pickColor(e.target.value)} />
           </label>
           <span className="divider" />
@@ -652,7 +668,8 @@ export function Editor() {
       </header>
 
       <div className="body">
-        <nav className="tools" aria-label="Tools">
+        <nav className="tools" aria-label="Tools" ref={toolsRef}>
+          <span className="glide tile" style={toolGlide} aria-hidden="true" />
           {TOOLS.map((t) => (
             <button
               key={t.id}
@@ -699,6 +716,9 @@ export function Editor() {
             </div>
           ) : (
             <div className="empty">
+              <div className="glyph">
+                <Icon name="region" size={32} />
+              </div>
               <h1>Snapmark</h1>
               <p>
                 Press <kbd>{shortcut || "Ctrl+Shift+X"}</kbd> anywhere to capture a region,
@@ -718,7 +738,11 @@ export function Editor() {
               </div>
             </div>
           )}
-          {toast && <div className="toast" role="status">{toast}</div>}
+          {toast && (
+            <div className={`toast${toastOut ? " out" : ""}`} role="status">
+              {toast}
+            </div>
+          )}
         </main>
       </div>
 
