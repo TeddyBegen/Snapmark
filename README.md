@@ -6,6 +6,52 @@ the clipboard (or save it as a PNG).
 
 Built with Electron, React and TypeScript.
 
+![Snapmark 0.1.0: a captured region marked up with a box, ellipse, arrow, line, pen stroke, highlighter and text](docs/images/0.1.0/editor.png)
+
+**[Download Snapmark 0.1.0 for Windows](https://github.com/TeddyBegen/Snapmark/releases/latest)** (`Snapmark.Setup.0.1.0.exe`)
+
+- **One shortcut to capture.** Press **Ctrl+Shift+X** anywhere. The screen freezes and dims, and you drag out the region you want.
+- **Mark it up.** Arrows, rectangles, ellipses, lines, free-hand pen, highlighter and text, in eight colours and four thicknesses.
+- **Every mark stays editable.** Select, move, recolour or delete any mark until you copy, with full undo and redo.
+- **Copy and paste.** **Ctrl+C** puts the flattened image on the clipboard, ready to paste into chat, email or a document. **Ctrl+S** saves a PNG.
+- **Out of the way.** Snapmark lives in the system tray. The installer needs no admin rights.
+
+## Screenshots (0.1.0)
+
+**1. Capture.** Press Ctrl+Shift+X and drag over the frozen screen. The size of the selection is shown as you drag. Click once to take the whole screen instead.
+
+![The capture overlay: the screen is dimmed except for the region being selected, with a 1000 × 560 size label](docs/images/0.1.0/overlay.png)
+
+**2. Mark it up.** The region opens in the editor. Pick a tool from the left, and a colour and thickness from the top bar.
+
+![The editor with one of every mark drawn on the captured region](docs/images/0.1.0/editor.png)
+
+**3. Copy.** Ctrl+C copies the result, flattened, at the capture's full resolution:
+
+![The flattened image that lands on the clipboard](docs/images/0.1.0/annotated.png)
+
+With nothing open, the editor offers to capture, paste or open an image:
+
+![The empty editor with Capture region, Paste image and Open file buttons](docs/images/0.1.0/empty.png)
+
+## Work in progress: the next release
+
+The next version is a visual overhaul. It has not been released yet. These screenshots come from the current work-in-progress build and may still change.
+
+- **New "Dusk" theme.** Night-blue surfaces with one periwinkle accent. The tool rail, colour bar and labels float as frosted glass panels.
+- **The top bar is the title bar.** The native window frame is gone, and the window buttons sit at the right end of the toolbar.
+- **Brighter mark colours.** The palette uses vivid system colours that read well on both light and dark screenshots.
+- **Matching selection line.** Selected marks in the editor and the capture selection both use the same cyan line, with a dark edge so it shows on any background.
+- **Gliding highlights.** The highlight on the active tool or colour slides to the new choice instead of jumping.
+- **Friendlier empty state** with a capture glyph and a starry backdrop.
+- **For developers:** a build run from source shows up as "Snapmark Dev" and runs beside the installed app instead of handing off to it.
+
+![The work-in-progress editor in the new Dusk theme with the same marks drawn](docs/images/next/editor.png)
+
+![The work-in-progress empty editor with the new capture glyph](docs/images/next/empty.png)
+
+![The work-in-progress capture overlay with a cyan selection line and a glass size label](docs/images/next/overlay.png)
+
 ## Use
 
 ```sh
