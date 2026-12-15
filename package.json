@@ -1,7 +1,7 @@
 {
   "name": "snapmark",
   "productName": "Snapmark",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Screenshot a region of the screen, mark it up with shapes, arrows, text and free lines, and copy the result.",
   "private": true,
   "license": "UNLICENSED",

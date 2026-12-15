@@ -49,13 +49,35 @@ const segment = (x, y, ax, ay, bx, by) => {
   return Math.hypot(x - ax - t * dx, y - ay - t * dy);
 };
 
-/** Colour of one point: blue tile, white capture corners, orange marker stroke. */
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/** Paints colour c (rgb) with opacity t over base. */
+const over = (base, c, t) => mix(base, c, Math.max(0, Math.min(1, t)));
+
+// Dusk: the sky darkens upward from a violet horizon; a few first stars.
+const SKY = [
+  [0, [5, 7, 15]],
+  [0.45, [9, 14, 34]],
+  [0.8, [18, 24, 56]],
+  [1, [31, 30, 72]],
+];
+const STARS = [[0.3, 0.13, 1], [0.6, 0.1, 0.7], [0.84, 0.15, 0.9], [0.12, 0.33, 0.55], [0.9, 0.42, 0.5]];
+const sky = (y) => {
+  const i = SKY.findIndex(([at]) => at >= y);
+  if (i <= 0) return SKY[0][1];
+  const [a0, c0] = SKY[i - 1], [a1, c1] = SKY[i];
+  return mix(c0, c1, (y - a0) / (a1 - a0));
+};
+
+/** Colour of one point: Dusk sky tile, cyan capture corners, periwinkle marker stroke. */
 function sample(x, y) {
-  const layers = [];
-  if (roundedBox(x, y, 0.5, 0.5, 0.46, 0.46, 0.2) < 0) {
-    const t = y; // vertical gradient
-    layers.push([47 + 20 * t, 124 - 40 * t, 246 - 30 * t, 1]);
-  }
+  const d = roundedBox(x, y, 0.5, 0.5, 0.46, 0.46, 0.2);
+  if (d >= 0) return [0, 0, 0, 0];
+  let c = sky((y - 0.04) / 0.92);
+  // The last violet light on the horizon.
+  c = over(c, [167, 139, 250], 0.5 * Math.exp(-((y - 1.02) ** 2) / 0.045) * (1 - Math.abs(x - 0.5)));
+  for (const [sx, sy, k] of STARS) c = over(c, [255, 255, 255], k * Math.max(0, 1 - Math.hypot(x - sx, y - sy) / 0.011));
+  // A faint rim keeps the dark tile visible on a dark taskbar.
+  c = over(c, [155, 170, 255], 0.32 * Math.max(0, 1 + d / 0.014));
   const w = 0.045;
   const corners = [
     [0.22, 0.22, 0.4, 0.22], [0.22, 0.22, 0.22, 0.4],
@@ -63,9 +85,9 @@ function sample(x, y) {
     [0.22, 0.78, 0.4, 0.78], [0.22, 0.78, 0.22, 0.6],
     [0.78, 0.78, 0.6, 0.78], [0.78, 0.78, 0.78, 0.6],
   ];
-  if (corners.some(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by) < w / 2)) layers.push([255, 255, 255, 1]);
-  if (segment(x, y, 0.34, 0.64, 0.66, 0.36) < 0.055) layers.push([255, 159, 28, 1]);
-  return layers.at(-1) ?? [0, 0, 0, 0];
+  if (corners.some(([ax, ay, bx, by]) => segment(x, y, ax, ay, bx, by) < w / 2)) c = [155, 231, 255];
+  if (segment(x, y, 0.34, 0.64, 0.66, 0.36) < 0.055) c = [122, 162, 255];
+  return [...c, 1];
 }
 
 function render(size, ss = 4) {
